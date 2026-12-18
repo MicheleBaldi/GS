@@ -50,7 +50,11 @@ export class ListaUsciteComponent {
         .get(`${baseUrl}/.netlify/functions/uscite`)
         .subscribe({
           next: (res: any) => {
-            this.uscite = res;
+            const ruolo = this.dataService.persona?.persona?.fields?.Ruolo || '';
+            this.uscite = {
+              ...res,
+              uscite: (res.uscite || []).filter((u) => this.isUscitaVisibile(u, ruolo)),
+            };
             this.modalTitle = "Informazioni Uscita";
             this.showUscite = true;
             // if(this.dataService.persona.persona.fields.Ruolo =='Sbandieratore')
@@ -171,6 +175,14 @@ export class ListaUsciteComponent {
     //this.saggiPersona= element.fields.saggiUscita
     this.dettagliUscita = this.formatAirtableRichText(element.fields.Dettagli);
     this.modalService.open(content);
+  }
+
+  private isUscitaVisibile(uscita: any, ruolo: string): boolean {
+    const richiesti = uscita?.fields?.['Richiesti Ruoli Specifici'];
+    if (!Array.isArray(richiesti) || richiesti.length === 0) {
+      return true;
+    }
+    return !!ruolo && richiesti.includes(ruolo);
   }
 
   formatAirtableRichText(raw: unknown): string {

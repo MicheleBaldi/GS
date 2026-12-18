@@ -1,35 +1,31 @@
 import { Handler, HandlerEvent } from '@netlify/functions';
-import Airtable from 'airtable';
+import { loadAnagraficaPersone } from './_shared/anagrafica';
 
-// Initialize Airtable connection
-const { AIRTABLE_KEY } = process.env;
-
-// USE YOUR TABLE BASE HERE
-const base = new Airtable({ apiKey: AIRTABLE_KEY }).base('appeK7aRGtPSKdLMp');
-
-const handler: Handler = async (event: HandlerEvent, context: any) => {
+const handler: Handler = async (event: HandlerEvent) => {
 	try {
-		let fields:string[] = ["Nome"];
-		const ruolo = event.queryStringParameters != null ? "Ruolo = '"+event.queryStringParameters['ruolo']+"'" : "";
+		const ruolo = event.queryStringParameters?.['ruolo']?.trim() || '';
+		const rows = await loadAnagraficaPersone();
 
-		const persone =  await base('Persone').select({
-			view: "Elenco Tesserati Attivi",
-			fields:fields,
-			filterByFormula:ruolo
-		}).all();
-
+		const persone = rows
+			.filter((p) => p.attivo)
+			.filter((p) => !ruolo || p.ruolo === ruolo)
+			.map((p) => ({
+				id: p.id,
+				fields: {
+					Nome: p.nome,
+				},
+			}));
 
 		return {
 			statusCode: 200,
 			body: JSON.stringify({
-				persone
-			})
+				persone,
+			}),
 		};
-		
 	} catch (e: any) {
 		return {
 			statusCode: 500,
-			body: e.message
+			body: e.message,
 		};
 	}
 };
